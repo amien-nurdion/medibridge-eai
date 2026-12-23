@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>UML Sequence Diagram — Integrasi Sinkron (Cek Stok)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #ffffff; width: 1120px; padding: 18px; color: #000000; overflow: hidden; }
+  text.lbl { paint-order: stroke; stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<svg width="1084" height="630" viewBox="0 0 1084 630" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+  <style>
+    .msg { paint-order: stroke; stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; }
+  </style>
+  <defs>
+    <marker id="solidArr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#000000"/>
+    </marker>
+    <marker id="openArr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polyline points="1 1, 9 4, 1 7" fill="none" stroke="#000000" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <!-- Outer UML Frame -->
+  <rect x="6" y="6" width="1072" height="618" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+  <polygon points="6,6 318,6 318,26 302,38 6,38" fill="#f1f5f9" stroke="#000000" stroke-width="1.6"/>
+  <text x="18" y="27" font-size="13.5" font-weight="700" fill="#000000">Integrasi Sinkron — Cek Stok Real-Time</text>
+
+  <!-- Dashed Lifelines -->
+  <g stroke="#475569" stroke-width="1.4" stroke-dasharray="6,5">
+    <line x1="95" y1="126" x2="95" y2="608"/>
+    <line x1="330" y1="104" x2="330" y2="608"/>
+    <line x1="575" y1="104" x2="575" y2="608"/>
+    <line x1="805" y1="104" x2="805" y2="608"/>
+    <line x1="995" y1="104" x2="995" y2="608"/>
+  </g>
+
+  <!-- Stick-Figure Actor: Dokter -->
+  <g stroke="#000000" stroke-width="1.6" fill="none">
+    <circle cx="95" cy="54" r="10"/>
+    <line x1="95" y1="64" x2="95" y2="90"/>
+    <line x1="79" y1="73" x2="111" y2="73"/>
+    <line x1="95" y1="90" x2="81" y2="108"/>
+    <line x1="95" y1="90" x2="109" y2="108"/>
+  </g>
+  <text x="95" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#000000">Dokter / Petugas</text>
+
+  <!-- Participant Boxes -->
+  <rect x="255" y="64" width="150" height="40" fill="#ffffff" stroke="#000000" stroke-width="1.6"/>
+  <text x="330" y="88" text-anchor="middle" font-size="12.5" font-weight="700">:Sistem Klinik</text>
+
+  <rect x="490" y="64" width="170" height="40" fill="#ffffff" stroke="#000000" stroke-width="1.6"/>
+  <text x="575" y="88" text-anchor="middle" font-size="12.5" font-weight="700">:Integration Middleware</text>
+
+  <rect x="725" y="64" width="160" height="40" fill="#ffffff" stroke="#000000" stroke-width="1.6"/>
+  <text x="805" y="88" text-anchor="middle" font-size="12.5" font-weight="700">:Drug Code Adapter</text>
+
+  <rect x="920" y="64" width="150" height="40" fill="#ffffff" stroke="#000000" stroke-width="1.6"/>
+  <text x="995" y="88" text-anchor="middle" font-size="12.5" font-weight="700">:Sistem Farmasi</text>
+
+  <!-- Activation Bars -->
+  <rect x="89" y="142" width="12" height="444" fill="#ffffff" stroke="#000000" stroke-width="1.4"/>
+  <rect x="324" y="150" width="12" height="422" fill="#ffffff" stroke="#000000" stroke-width="1.4"/>
+  <rect x="569" y="182" width="12" height="360" fill="#ffffff" stroke="#000000" stroke-width="1.4"/>
+  <rect x="799" y="252" width="12" height="145" fill="#ffffff" stroke="#000000" stroke-width="1.4"/>
+  <rect x="989" y="422" width="12" height="82" fill="#ffffff" stroke="#000000" stroke-width="1.4"/>
+
+  <!-- 1: Dokter -> Klinik -->
+  <line x1="101" y1="154" x2="322" y2="154" stroke="#000000" stroke-width="1.5" marker-end="url(#solidArr)"/>
+  <text class="msg" x="212" y="147" text-anchor="middle" font-size="11.5">1 : klik "Cek Stok Real-Time" pada resep</text>
+
+  <!-- 2: Klinik -> Middleware -->
+  <line x1="336" y1="186" x2="567" y2="186" stroke="#000000" stroke-width="1.5" marker-end="url(#solidArr)"/>
+  <text class="msg" x="452" y="179" text-anchor="middle" font-size="11.5">2 : POST /stock/check (X-API-KEY, KLIN-xxx)</text>
+
+  <!-- 3: Self validation -->
+  <path d="M 581 202 H 632 V 224 H 583" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#solidArr)"/>
+  <text class="msg" x="640" y="217" font-size="11.5">3 : validasi X-API-KEY &amp; format JSON</text>
+
+  <!-- 4: Middleware -> Adapter -->
+  <line x1="581" y1="254" x2="797" y2="254" stroke="#000000" stroke-width="1.5" marker-end="url(#solidArr)"/>
+  <text class="msg" x="690" y="247" text-anchor="middle" font-size="11.5">4 : cari mapping kode obat aktif</text>
+
+  <!-- ALT Combined Fragment -->
+  <rect x="34" y="274" width="1018" height="318" fill="none" stroke="#000000" stroke-width="1.5"/>
+  <polygon points="34,274 96,274 96,290 86,298 34,298" fill="#f1f5f9" stroke="#000000" stroke-width="1.4"/>
+  <text x="58" y="290" text-anchor="middle" font-size="11.5" font-weight="700">alt</text>
+
+  <!-- Guard 1 -->
+  <text class="msg" x="148" y="293" font-size="11.5" font-weight="700">[kode obat belum dipetakan / tidak aktif]</text>
+
+  <!-- 5: Adapter -> Middleware (error) -->
+  <line x1="799" y1="318" x2="583" y2="318" stroke="#000000" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#openArr)"/>
+  <text class="msg" x="691" y="311" text-anchor="middle" font-size="11.5">5 : error kode tidak ditemukan (mis. KLIN-999)</text>
+
+  <!-- 6: Middleware -> Klinik (422) -->
+  <line x1="569" y1="348" x2="338" y2="348" stroke="#000000" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#openArr)"/>
+  <text class="msg" x="453" y="341" text-anchor="middle" font-size="11.5">6 : HTTP 422 UNMAPPED_DRUG_CODE + simpan log</text>
+
+  <!-- Divider -->
+  <line x1="34" y1="366" x2="1052" y2="366" stroke="#000000" stroke-width="1.3" stroke-dasharray="7,5"/>
+
+  <!-- Guard 2 -->
+  <text class="msg" x="148" y="384" font-size="11.5" font-weight="700">[semua kode terpetakan: KLIN-001 → FARM-101]</text>
+
+  <!-- 7: Adapter -> Middleware -->
+  <line x1="799" y1="406" x2="583" y2="406" stroke="#000000" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#openArr)"/>
+  <text class="msg" x="691" y="399" text-anchor="middle" font-size="11.5">7 : kembalikan daftar kode Farmasi</text>
+
+  <!-- 8: Middleware -> Farmasi -->
+  <line x1="581" y1="436" x2="987" y2="436" stroke="#000000" stroke-width="1.5" marker-end="url(#solidArr)"/>
+  <text class="msg" x="784" y="429" text-anchor="middle" font-size="11.5">8 : GET /api/v1/inventory/check?codes=FARM-101:10 (X-API-KEY)</text>
+
+  <!-- 9: Self query PG -->
+  <path d="M 1001 448 H 1042 V 470 H 1003" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#solidArr)"/>
+  <text class="msg" x="984" y="464" text-anchor="end" font-size="11">9 : cek stok aktual PostgreSQL</text>
+
+  <!-- 10: Farmasi -> Middleware -->
+  <line x1="989" y1="496" x2="583" y2="496" stroke="#000000" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#openArr)"/>
+  <text class="msg" x="786" y="489" text-anchor="middle" font-size="11.5">10 : HTTP 200 OK (available_all, available_stock, sufficient)</text>
+
+  <!-- 11: Middleware -> Klinik -->
+  <line x1="569" y1="534" x2="338" y2="534" stroke="#000000" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#openArr)"/>
+  <text class="msg" x="453" y="527" text-anchor="middle" font-size="11.5">11 : HTTP 200 OK (hasil stok) + simpan log</text>
+
+  <!-- 12: Klinik -> Dokter -->
+  <line x1="324" y1="566" x2="103" y2="566" stroke="#000000" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#openArr)"/>
+  <text class="msg" x="213" y="559" text-anchor="middle" font-size="11.5">12 : tampilkan status ketersediaan stok</text>
+</svg>
+</body>
+</html>

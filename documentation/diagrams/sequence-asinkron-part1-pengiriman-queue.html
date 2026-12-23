@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Sequence Diagram Asinkron Bagian 1 — Antrean &amp; Worker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; width: 1220px; padding: 24px 28px; color: #0f172a; overflow: hidden; }
+  h1 { text-align: center; font-size: 20px; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 12.5px; color: #475569; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+  <h1>Sequence Diagram Integrasi Asinkron (Bagian 1): Pengiriman Resep, Queue &amp; Worker</h1>
+  <p class="sub">Validasi Idempotency, Antrean integration_queue (202 Accepted), Transformasi Kode Obat, dan Pengiriman ke Farmasi (+ Retry)</p>
+  <svg width="1164" height="670" viewBox="0 0 1164 670" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="aB" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1d4ed8"/></marker>
+      <marker id="aP" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6d28d9"/></marker>
+      <marker id="aG" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#15803d"/></marker>
+      <marker id="aR" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#dc2626"/></marker>
+      <marker id="aO" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#d97706"/></marker>
+    </defs>
+
+    <!-- Lifelines -->
+    <g stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,5">
+      <line x1="100" y1="62" x2="100" y2="630"/>
+      <line x1="330" y1="62" x2="330" y2="630"/>
+      <line x1="575" y1="62" x2="575" y2="630"/>
+      <line x1="820" y1="62" x2="820" y2="630"/>
+      <line x1="1064" y1="62" x2="1064" y2="630"/>
+    </g>
+
+    <!-- Participants -->
+    <rect x="20" y="10" width="160" height="52" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+    <text x="100" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">Sistem Klinik</text>
+    <text x="100" y="50" text-anchor="middle" font-size="11" fill="#1d4ed8">Dokter + cURL Client</text>
+
+    <rect x="240" y="10" width="180" height="52" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8"/>
+    <text x="330" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#4c1d95">Middleware API</text>
+    <text x="330" y="50" text-anchor="middle" font-size="11" fill="#6d28d9">Gateway &amp; Idempotency</text>
+
+    <rect x="485" y="10" width="180" height="52" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+    <text x="575" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#4c1d95">integration_db</text>
+    <text x="575" y="50" text-anchor="middle" font-size="11" fill="#6d28d9">Queue, Mapping &amp; Logs</text>
+
+    <rect x="730" y="10" width="180" height="52" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+    <text x="820" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">PHP CLI Worker</text>
+    <text x="820" y="50" text-anchor="middle" font-size="11" fill="#b45309">queue_worker.php + Adapter</text>
+
+    <rect x="974" y="10" width="180" height="52" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+    <text x="1064" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">Sistem Farmasi</text>
+    <text x="1064" y="50" text-anchor="middle" font-size="11" fill="#15803d">Flask API + pharmacy_db</text>
+
+    <!-- 1. Send prescription -->
+    <line x1="100" y1="96" x2="322" y2="96" stroke="#1d4ed8" stroke-width="2" marker-end="url(#aB)"/>
+    <text x="211" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">1. POST /integration/api/v1/prescriptions</text>
+    <text x="211" y="110" text-anchor="middle" font-size="10" fill="#475569">X-API-KEY, X-Request-ID, X-Idempotency-Key</text>
+
+    <!-- 2. Idempotency check -->
+    <line x1="330" y1="138" x2="567" y2="138" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#aP)"/>
+    <text x="448" y="131" text-anchor="middle" font-size="11" font-weight="600" fill="#4c1d95">2. Cek idempotency_requests</text>
+
+    <!-- Alt Idempotency -->
+    <rect x="70" y="152" width="535" height="122" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <rect x="70" y="152" width="130" height="20" rx="4" fill="#e2e8f0"/>
+    <text x="135" y="166" text-anchor="middle" font-size="10.5" font-weight="700">ALT [Idempotency]</text>
+    <text x="210" y="166" font-size="10.5" font-weight="700" fill="#0284c7">[Duplikat: key sudah ada]</text>
+    <line x1="330" y1="188" x2="108" y2="188" stroke="#1d4ed8" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#aB)"/>
+    <text x="219" y="182" text-anchor="middle" font-size="10.5" fill="#0369a1">3a. HTTP 200 (duplicate: true) + Log DUPLICATE</text>
+
+    <line x1="70" y1="202" x2="605" y2="202" stroke="#cbd5e1" stroke-dasharray="5,4"/>
+    <text x="82" y="218" font-size="10.5" font-weight="700" fill="#6d28d9">[Request Baru]</text>
+    <line x1="330" y1="236" x2="567" y2="236" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#aP)"/>
+    <text x="448" y="230" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4c1d95">3b. INSERT queue (PENDING) &amp; logs (QUEUED)</text>
+    <line x1="330" y1="262" x2="108" y2="262" stroke="#1d4ed8" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#aB)"/>
+    <text x="219" y="256" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">4. HTTP 202 Accepted { transaction_id, PENDING }</text>
+
+    <!-- Loop Worker -->
+    <rect x="40" y="290" width="1104" height="328" rx="8" fill="#fffbeb" fill-opacity="0.45" stroke="#d97706" stroke-width="1.5"/>
+    <rect x="40" y="290" width="145" height="22" rx="4" fill="#fde68a"/>
+    <text x="112" y="305" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">LOOP [PHP CLI Worker]</text>
+
+    <!-- 5. Lock row -->
+    <line x1="820" y1="330" x2="583" y2="330" stroke="#d97706" stroke-width="1.8" marker-end="url(#aO)"/>
+    <text x="701" y="323" text-anchor="middle" font-size="11" font-weight="600" fill="#92400e">5. SELECT ... FOR UPDATE SKIP LOCKED → PROCESSING</text>
+
+    <!-- 6. Transform -->
+    <path d="M 820 344 H 885 V 366 H 828" fill="none" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#aP)"/>
+    <text x="892" y="359" font-size="11" font-weight="700" fill="#4c1d95">6. transformPrescriptionData() (KLIN → FARM)</text>
+
+    <!-- Alt Transform -->
+    <rect x="55" y="378" width="1074" height="228" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+    <text x="68" y="395" font-size="10.5" font-weight="700" fill="#dc2626">[Kode Obat Belum Dipetakan (mis. KLIN-999)]</text>
+    <line x1="820" y1="414" x2="583" y2="414" stroke="#dc2626" stroke-width="1.7" marker-end="url(#aR)"/>
+    <text x="701" y="408" text-anchor="middle" font-size="10.5" fill="#dc2626">7a. UPDATE queue=FAILED, Log UNMAPPED (tidak diteruskan)</text>
+
+    <line x1="55" y1="428" x2="1129" y2="428" stroke="#cbd5e1" stroke-dasharray="5,4"/>
+    <text x="68" y="444" font-size="10.5" font-weight="700" fill="#15803d">[Transformasi Sukses (FARM-101, FARM-205)]</text>
+
+    <!-- 7b. Post to Pharmacy -->
+    <line x1="820" y1="464" x2="1056" y2="464" stroke="#15803d" stroke-width="2" marker-end="url(#aG)"/>
+    <text x="938" y="457" text-anchor="middle" font-size="11" font-weight="700" fill="#14532d">7b. POST /api/v1/prescriptions (X-API-KEY)</text>
+
+    <!-- 8a. Success -->
+    <line x1="1064" y1="494" x2="828" y2="494" stroke="#15803d" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#aG)"/>
+    <text x="946" y="488" text-anchor="middle" font-size="10.5" font-weight="600" fill="#15803d">8a. HTTP 201 Created { pharmacy_prescription_id, RECEIVED }</text>
+    <line x1="820" y1="522" x2="583" y2="522" stroke="#15803d" stroke-width="1.7" marker-end="url(#aG)"/>
+    <text x="701" y="516" text-anchor="middle" font-size="10.5" fill="#15803d">9a. UPDATE queue=SUCCESS &amp; Log SUCCESS</text>
+    <line x1="820" y1="542" x2="108" y2="542" stroke="#1d4ed8" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#aB)"/>
+    <text x="464" y="536" text-anchor="middle" font-size="10.5" fill="#1e3a8a">9b. Callback status Klinik: RECEIVED</text>
+
+    <!-- 8b. Retry -->
+    <line x1="55" y1="556" x2="1129" y2="556" stroke="#fed7aa" stroke-dasharray="4,3"/>
+    <line x1="1064" y1="574" x2="828" y2="574" stroke="#dc2626" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#aR)"/>
+    <text x="946" y="568" text-anchor="middle" font-size="10.5" font-weight="600" fill="#dc2626">8b. Jika Farmasi Offline / 503 Timeout</text>
+    <line x1="820" y1="596" x2="583" y2="596" stroke="#d97706" stroke-width="1.7" marker-end="url(#aO)"/>
+    <text x="701" y="590" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400e">9c. Jadwalkan next_retry_at (Backoff) / FAILED jika max_attempts</text>
+
+    <!-- Bottom Participants -->
+    <rect x="20" y="630" width="160" height="30" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.4"/>
+    <text x="100" y="649" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">Sistem Klinik</text>
+    <rect x="240" y="630" width="180" height="30" rx="6" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.4"/>
+    <text x="330" y="649" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4c1d95">Middleware API</text>
+    <rect x="485" y="630" width="180" height="30" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.4"/>
+    <text x="575" y="649" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4c1d95">integration_db</text>
+    <rect x="730" y="630" width="180" height="30" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.4"/>
+    <text x="820" y="649" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">PHP CLI Worker</text>
+    <rect x="974" y="630" width="180" height="30" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.4"/>
+    <text x="1064" y="649" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">Sistem Farmasi</text>
+  </svg>
+</body>
+</html>

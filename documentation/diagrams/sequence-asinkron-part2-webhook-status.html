@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Sequence Diagram Asinkron Bagian 2 — Penyerahan &amp; Webhook</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; width: 1220px; padding: 24px 28px; color: #0f172a; overflow: hidden; }
+  h1 { text-align: center; font-size: 20px; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 12.5px; color: #475569; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+  <h1>Sequence Diagram Integrasi Asinkron (Bagian 2): Pemrosesan Farmasi &amp; Webhook Status</h1>
+  <p class="sub">Pengurangan Stok Atomik (FOR UPDATE) saat DISPENSED, Webhook Outbox (+ Retry), &amp; Sinkronisasi Status ke Klinik</p>
+  <svg width="1164" height="560" viewBox="0 0 1164 560" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="aB" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1d4ed8"/></marker>
+      <marker id="aP" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6d28d9"/></marker>
+      <marker id="aG" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#15803d"/></marker>
+      <marker id="aR" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#dc2626"/></marker>
+    </defs>
+
+    <!-- Lifelines -->
+    <g stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,5">
+      <line x1="100" y1="62" x2="100" y2="520"/>
+      <line x1="340" y1="62" x2="340" y2="520"/>
+      <line x1="600" y1="62" x2="600" y2="520"/>
+      <line x1="840" y1="62" x2="840" y2="520"/>
+      <line x1="1064" y1="62" x2="1064" y2="520"/>
+    </g>
+
+    <!-- Participants -->
+    <rect x="20" y="10" width="160" height="52" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.8"/>
+    <text x="100" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Petugas Farmasi</text>
+    <text x="100" y="50" text-anchor="middle" font-size="11" fill="#475569">Apoteker (Web UI)</text>
+
+    <rect x="245" y="10" width="190" height="52" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+    <text x="340" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">Sistem Farmasi</text>
+    <text x="340" y="50" text-anchor="middle" font-size="11" fill="#15803d">Flask + pharmacy_db (PG)</text>
+
+    <rect x="505" y="10" width="190" height="52" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+    <text x="600" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">Webhook Outbox</text>
+    <text x="600" y="50" text-anchor="middle" font-size="11" fill="#059669">webhook_outbox (Retry)</text>
+
+    <rect x="745" y="10" width="190" height="52" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8"/>
+    <text x="840" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#4c1d95">Integration Middleware</text>
+    <text x="840" y="50" text-anchor="middle" font-size="11" fill="#6d28d9">integration_db + Logs</text>
+
+    <rect x="974" y="10" width="180" height="52" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+    <text x="1064" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">Sistem Klinik</text>
+    <text x="1064" y="50" text-anchor="middle" font-size="11" fill="#1d4ed8">Callback + clinic_db</text>
+
+    <!-- 1. Proses status -->
+    <line x1="100" y1="95" x2="332" y2="95" stroke="#15803d" stroke-width="2" marker-end="url(#aG)"/>
+    <text x="216" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#14532d">1. Proses: VALIDATED → PROCESSING → READY → DISPENSED</text>
+
+    <!-- 2. Atomic stock lock -->
+    <rect x="352" y="112" width="215" height="60" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.4"/>
+    <text x="459" y="129" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14532d">2. Transaksi PostgreSQL (DISPENSED)</text>
+    <text x="459" y="145" text-anchor="middle" font-size="10" fill="#166534">SELECT ... FOR UPDATE semua item</text>
+    <text x="459" y="160" text-anchor="middle" font-size="10" fill="#166534">Cek cukup semua → Kurangi stok atomik</text>
+
+    <!-- 3. Insert outbox -->
+    <line x1="340" y1="194" x2="592" y2="194" stroke="#15803d" stroke-width="2" marker-end="url(#aG)"/>
+    <text x="466" y="187" text-anchor="middle" font-size="11" font-weight="600" fill="#14532d">3. Simpan event ke webhook_outbox (PENDING)</text>
+
+    <!-- 4. Dispatch webhook -->
+    <line x1="600" y1="232" x2="832" y2="232" stroke="#6d28d9" stroke-width="2" marker-end="url(#aP)"/>
+    <rect x="565" y="207" width="305" height="17" fill="#ffffff"/>
+    <text x="716" y="220" text-anchor="middle" font-size="11" font-weight="700" fill="#4c1d95">4. POST /integration/api/v1/webhooks/pharmacy-status</text>
+    <rect x="565" y="236" width="305" height="15" fill="#ffffff"/>
+    <text x="716" y="247" text-anchor="middle" font-size="10" fill="#475569">Header: X-API-KEY | Body: { event_id, external_rx_id, status }</text>
+
+    <!-- Alt box -->
+    <rect x="520" y="264" width="615" height="236" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <rect x="520" y="264" width="120" height="20" rx="4" fill="#e2e8f0"/>
+    <text x="580" y="278" text-anchor="middle" font-size="10.5" font-weight="700">ALT [Webhook]</text>
+    <text x="652" y="278" font-size="10.5" font-weight="700" fill="#dc2626">[Middleware Unreachable / Gagal]</text>
+
+    <line x1="840" y1="298" x2="608" y2="298" stroke="#dc2626" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#aR)"/>
+    <text x="724" y="292" text-anchor="middle" font-size="10.5" fill="#dc2626">5a. Timeout / Error → Jadwalkan next_retry_at (Outbox)</text>
+
+    <line x1="520" y1="314" x2="1135" y2="314" stroke="#cbd5e1" stroke-dasharray="5,4"/>
+    <text x="535" y="330" font-size="10.5" font-weight="700" fill="#15803d">[Webhook Diterima &amp; X-API-KEY Valid]</text>
+
+    <!-- 5b. Save log -->
+    <path d="M 840 342 H 902 V 364 H 848" fill="none" stroke="#6d28d9" stroke-width="1.7" marker-end="url(#aP)"/>
+    <text x="908" y="356" font-size="10.5" font-weight="600" fill="#4c1d95">5b. Simpan webhook_events &amp; logs</text>
+
+    <!-- 6. Callback to Clinic -->
+    <line x1="840" y1="392" x2="1056" y2="392" stroke="#1d4ed8" stroke-width="2" marker-end="url(#aB)"/>
+    <text x="948" y="384" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">6. POST .../status-callback (X-API-KEY)</text>
+
+    <path d="M 1064 406 H 1118 V 426 H 1072" fill="none" stroke="#1d4ed8" stroke-width="1.7" marker-end="url(#aB)"/>
+    <text x="1058" y="421" text-anchor="end" font-size="10" font-weight="600" fill="#1e3a8a">7. Update status + histories</text>
+
+    <line x1="1064" y1="450" x2="848" y2="450" stroke="#1d4ed8" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#aB)"/>
+    <text x="956" y="444" text-anchor="middle" font-size="10.5" fill="#1e3a8a">8. HTTP 200 OK { acknowledged: true }</text>
+
+    <line x1="840" y1="482" x2="608" y2="482" stroke="#15803d" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#aG)"/>
+    <text x="724" y="476" text-anchor="middle" font-size="10.5" font-weight="600" fill="#15803d">9. HTTP 200 OK → Tandai webhook_outbox = SENT</text>
+
+    <!-- Bottom Participants -->
+    <rect x="20" y="520" width="160" height="30" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.4"/>
+    <text x="100" y="539" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Petugas Farmasi</text>
+    <rect x="245" y="520" width="190" height="30" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.4"/>
+    <text x="340" y="539" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">Sistem Farmasi</text>
+    <rect x="505" y="520" width="190" height="30" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
+    <text x="600" y="539" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">Webhook Outbox</text>
+    <rect x="745" y="520" width="190" height="30" rx="6" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.4"/>
+    <text x="840" y="539" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4c1d95">Integration Middleware</text>
+    <rect x="974" y="520" width="180" height="30" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.4"/>
+    <text x="1064" y="539" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">Sistem Klinik</text>
+  </svg>
+</body>
+</html>

@@ -1,0 +1,6 @@
+RewriteEngine On
+RewriteBase /medibridge-eai/clinic-system/
+
+# Routing clean URL REST API Klinik
+RewriteRule ^clinic/api/v1/(.*)$ api/v1/router.php?route=/clinic/api/v1/$1 [QSA,L]
+RewriteRule ^api/v1/(.*)$ api/v1/router.php?route=/api/v1/$1 [QSA,L]

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>ERD clinic_db — Hitam Putih (Crow's Foot)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #ffffff; width: 1380px; padding: 22px 26px; color: #111827; overflow: hidden; }
+  h1 { font-size: 22px; font-weight: 700; margin-bottom: 3px; }
+  .sub { font-size: 12.5px; color: #4b5563; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+  <h1>ERD Diagram — clinic_db (Sistem Klinik • MySQL 8+)</h1>
+  <p class="sub">11 Tabel Terisolasi • Notasi Crow's Foot (| = One, &lt; = Many)</p>
+  <svg id="erd" width="1328" height="755" viewBox="0 0 1328 755" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="one" viewBox="0 0 14 14" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <line x1="0" y1="7" x2="13" y2="7" stroke="#111827" stroke-width="1.5"/>
+        <line x1="8" y1="2" x2="8" y2="12" stroke="#111827" stroke-width="1.7"/>
+      </marker>
+      <marker id="many" viewBox="0 0 14 14" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <line x1="0" y1="7" x2="13" y2="7" stroke="#111827" stroke-width="1.5"/>
+        <line x1="2" y1="7" x2="13" y2="2" stroke="#111827" stroke-width="1.5"/>
+        <line x1="2" y1="7" x2="13" y2="12" stroke="#111827" stroke-width="1.5"/>
+      </marker>
+    </defs>
+    <g id="lines"></g>
+    <g id="tables"></g>
+  </svg>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const gT = document.getElementById("tables");
+const gL = document.getElementById("lines");
+
+function addTable(x, y, w, title, rows) {
+  const hdrH = 30, rowH = 19, padB = 8;
+  const h = hdrH + rows.length * rowH + padB;
+  const keyW = 42;
+  const g = document.createElementNS(NS, "g");
+
+  const bg = document.createElementNS(NS, "rect");
+  bg.setAttribute("x", x); bg.setAttribute("y", y);
+  bg.setAttribute("width", w); bg.setAttribute("height", h);
+  bg.setAttribute("rx", "6"); bg.setAttribute("fill", "#ffffff");
+  bg.setAttribute("stroke", "#111827"); bg.setAttribute("stroke-width", "1.6");
+  g.appendChild(bg);
+
+  const hdr = document.createElementNS(NS, "path");
+  const r = 6;
+  hdr.setAttribute("d", `M ${x+r} ${y} H ${x+w-r} A ${r} ${r} 0 0 1 ${x+w} ${y+r} V ${y+hdrH} H ${x} V ${y+r} A ${r} ${r} 0 0 1 ${x+r} ${y} Z`);
+  hdr.setAttribute("fill", "#e5e7eb"); hdr.setAttribute("stroke", "#111827"); hdr.setAttribute("stroke-width", "1.5");
+  g.appendChild(hdr);
+
+  const vline = document.createElementNS(NS, "line");
+  vline.setAttribute("x1", x + keyW); vline.setAttribute("y1", y + hdrH);
+  vline.setAttribute("x2", x + keyW); vline.setAttribute("y2", y + h);
+  vline.setAttribute("stroke", "#111827"); vline.setAttribute("stroke-width", "1.2");
+  g.appendChild(vline);
+
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", x + w / 2); t.setAttribute("y", y + 20);
+  t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "12.5");
+  t.setAttribute("font-weight", "700"); t.setAttribute("fill", "#111827");
+  t.textContent = title;
+  g.appendChild(t);
+
+  rows.forEach(([k, name], i) => {
+    const ry = y + hdrH + 15 + i * rowH;
+    if (k) {
+      const kt = document.createElementNS(NS, "text");
+      kt.setAttribute("x", x + 10); kt.setAttribute("y", ry);
+      kt.setAttribute("font-size", "11"); kt.setAttribute("font-weight", "700"); kt.setAttribute("fill", "#111827");
+      kt.textContent = k;
+      g.appendChild(kt);
+    }
+    const nt = document.createElementNS(NS, "text");
+    nt.setAttribute("x", x + keyW + 10); nt.setAttribute("y", ry);
+    nt.setAttribute("font-size", "11"); nt.setAttribute("fill", "#111827");
+    nt.textContent = name;
+    g.appendChild(nt);
+  });
+
+  gT.appendChild(g);
+}
+
+function addRel(d, startType, endType) {
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", d);
+  p.setAttribute("fill", "none");
+  p.setAttribute("stroke", "#111827");
+  p.setAttribute("stroke-width", "1.4");
+  if (startType) p.setAttribute("marker-start", `url(#${startType})`);
+  if (endType) p.setAttribute("marker-end", `url(#${endType})`);
+  gL.appendChild(p);
+}
+
+// Tables
+addTable(20, 16, 225, "users", [
+  ["PK", "id"],
+  ["UK", "username"],
+  ["", "full_name"],
+  ["UK", "email"],
+  ["", "password_hash"],
+  ["", "role"],
+  ["", "is_active"]
+]);
+
+addTable(340, 16, 235, "doctors", [
+  ["PK", "id"],
+  ["FK", "user_id"],
+  ["FK", "polyclinic_id"],
+  ["UK", "internal_id_number"],
+  ["", "full_name"],
+  ["", "specialization"],
+  ["", "phone, is_active"]
+]);
+
+addTable(675, 16, 235, "doctor_schedules", [
+  ["PK", "id"],
+  ["FK", "doctor_id"],
+  ["FK", "polyclinic_id"],
+  ["", "day_of_week"],
+  ["", "start_time, end_time"],
+  ["", "quota, is_active"]
+]);
+
+addTable(340, 225, 235, "polyclinics", [
+  ["PK", "id"],
+  ["UK", "code"],
+  ["", "name"],
+  ["", "description"],
+  ["", "is_active"]
+]);
+
+addTable(20, 235, 225, "patients", [
+  ["PK", "id"],
+  ["UK", "medical_record_number"],
+  ["", "full_name"],
+  ["", "gender, birth_date"],
+  ["", "address, phone"]
+]);
+
+addTable(20, 445, 225, "registrations", [
+  ["PK", "id"],
+  ["UK", "registration_number"],
+  ["", "queue_number, visit_date"],
+  ["FK", "patient_id"],
+  ["FK", "polyclinic_id"],
+  ["FK", "doctor_id, created_by"],
+  ["", "status"]
+]);
+
+addTable(340, 435, 235, "examinations", [
+  ["PK", "id"],
+  ["FK", "registration_id (UK)"],
+  ["FK", "patient_id"],
+  ["FK", "doctor_id"],
+  ["", "chief_complaint"],
+  ["", "physical_exam"],
+  ["", "diagnosis, clinical_notes"],
+  ["", "examined_at"]
+]);
+
+addTable(675, 395, 265, "prescriptions", [
+  ["PK", "id"],
+  ["UK", "prescription_number"],
+  ["FK", "examination_id"],
+  ["FK", "patient_id, doctor_id"],
+  ["", "prescription_date, diagnosis"],
+  ["", "status"],
+  ["UK", "idempotency_key"],
+  ["", "integration_transaction_id"],
+  ["", "pharmacy_prescription_id"],
+  ["", "last_integration_error, sent_at"]
+]);
+
+addTable(1045, 130, 255, "clinic_drugs", [
+  ["PK", "id"],
+  ["UK", "clinic_drug_code"],
+  ["", "drug_name"],
+  ["", "default_dosage, unit"],
+  ["", "is_active"]
+]);
+
+addTable(1045, 375, 255, "prescription_items", [
+  ["PK", "id"],
+  ["FK", "prescription_id"],
+  ["FK", "clinic_drug_id"],
+  ["", "clinic_drug_code, drug_name"],
+  ["", "dosage, quantity, unit"],
+  ["", "frequency, usage_rules, duration"]
+]);
+
+addTable(1045, 575, 255, "prescription_status_histories", [
+  ["PK", "id"],
+  ["FK", "prescription_id"],
+  ["FK", "changed_by"],
+  ["", "status, source"],
+  ["", "note, external_event_id"]
+]);
+
+// Relationships (Crow's Foot)
+// users (1) -- (0..1) doctors
+addRel("M 245 78 H 340", "one", "one");
+// polyclinics (1) -- (N) doctors
+addRel("M 457 225 V 187", "one", "many");
+// doctors (1) -- (N) doctor_schedules
+addRel("M 575 78 H 675", "one", "many");
+// polyclinics (1) -- (N) doctor_schedules
+addRel("M 575 280 H 625 V 115 H 675", "one", "many");
+// patients (1) -- (N) registrations
+addRel("M 132 368 V 445", "one", "many");
+// polyclinics (1) -- (N) registrations
+addRel("M 340 295 H 290 V 535 H 245", "one", "many");
+// doctors (1) -- (N) registrations
+addRel("M 390 187 V 205 H 308 V 565 H 245", "one", "many");
+// registrations (1) -- (1) examinations
+addRel("M 245 505 H 340", "one", "one");
+// patients (1) -- (N) examinations
+addRel("M 245 315 H 272 V 475 H 340", "one", "many");
+// examinations (1) -- (N) prescriptions
+addRel("M 575 510 H 675", "one", "many");
+// patients (1) -- (N) prescriptions
+addRel("M 245 335 H 258 V 685 H 640 V 565 H 675", "one", "many");
+// prescriptions (1) -- (N) prescription_items
+addRel("M 940 465 H 1045", "one", "many");
+// clinic_drugs (1) -- (N) prescription_items
+addRel("M 1172 263 V 375", "one", "many");
+// prescriptions (1) -- (N) prescription_status_histories
+addRel("M 940 580 H 995 V 635 H 1045", "one", "many");
+</script>
+</body>
+</html>

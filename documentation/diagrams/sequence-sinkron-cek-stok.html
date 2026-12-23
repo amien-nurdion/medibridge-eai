@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Sequence Diagram Sinkron — Cek Stok Real-Time</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; width: 1220px; padding: 24px 28px; color: #0f172a; overflow: hidden; }
+  h1 { text-align: center; font-size: 20px; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 12.5px; color: #475569; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+  <h1>Sequence Diagram Integrasi Sinkron — Cek Ketersediaan Stok Real-Time</h1>
+  <p class="sub">Alur Request-Response Langsung: Sistem Klinik → Integration Middleware (Adapter) → Sistem Farmasi (PostgreSQL)</p>
+  <svg width="1164" height="585" viewBox="0 0 1164 585" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="arrBlue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1d4ed8"/></marker>
+      <marker id="arrPurple" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6d28d9"/></marker>
+      <marker id="arrGreen" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#15803d"/></marker>
+      <marker id="arrRed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#dc2626"/></marker>
+      <marker id="arrGray" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#475569"/></marker>
+    </defs>
+
+    <!-- Lifelines -->
+    <g stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,5">
+      <line x1="100" y1="62" x2="100" y2="545"/>
+      <line x1="340" y1="62" x2="340" y2="545"/>
+      <line x1="600" y1="62" x2="600" y2="545"/>
+      <line x1="840" y1="62" x2="840" y2="545"/>
+      <line x1="1064" y1="62" x2="1064" y2="545"/>
+    </g>
+
+    <!-- Participants -->
+    <rect x="20" y="10" width="160" height="52" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.8"/>
+    <text x="100" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Dokter / Petugas</text>
+    <text x="100" y="50" text-anchor="middle" font-size="11" fill="#475569">Browser Klinik</text>
+
+    <rect x="250" y="10" width="180" height="52" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+    <text x="340" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">Sistem Klinik</text>
+    <text x="340" y="50" text-anchor="middle" font-size="11" fill="#1d4ed8">PHP 8 + clinic_db</text>
+
+    <rect x="505" y="10" width="190" height="52" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8"/>
+    <text x="600" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#4c1d95">Integration Middleware</text>
+    <text x="600" y="50" text-anchor="middle" font-size="11" fill="#6d28d9">API Gateway (PHP 8)</text>
+
+    <rect x="745" y="10" width="190" height="52" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+    <text x="840" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#4c1d95">Drug Code Adapter</text>
+    <text x="840" y="50" text-anchor="middle" font-size="11" fill="#6d28d9">integration_db</text>
+
+    <rect x="974" y="10" width="180" height="52" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+    <text x="1064" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">Sistem Farmasi</text>
+    <text x="1064" y="50" text-anchor="middle" font-size="11" fill="#15803d">Flask + pharmacy_db (PG)</text>
+
+    <!-- Step 1 -->
+    <line x1="100" y1="95" x2="332" y2="95" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrBlue)"/>
+    <text x="216" y="88" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">1. Klik "Cek Stok Real-Time"</text>
+
+    <!-- Step 2 -->
+    <line x1="340" y1="132" x2="592" y2="132" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrPurple)"/>
+    <text x="466" y="118" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4c1d95">2. POST /integration/api/v1/stock/check</text>
+    <text x="466" y="146" text-anchor="middle" font-size="10.5" fill="#475569">Header: X-API-KEY | Body: { clinic_drug_code: "KLIN-001", quantity: 10 }</text>
+
+    <!-- Step 3: Self check -->
+    <path d="M 600 165 H 660 V 188 H 608" fill="none" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#arrPurple)"/>
+    <text x="668" y="180" font-size="11" font-weight="600" fill="#4c1d95">3. Validasi X-API-KEY &amp; JSON (Jika salah → 401)</text>
+
+    <!-- Step 4 -->
+    <line x1="600" y1="218" x2="832" y2="218" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrPurple)"/>
+    <text x="716" y="211" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">4. Lookup Mapping Kode Aktif</text>
+
+    <!-- Alt Box: Unmapped vs Mapped -->
+    <rect x="295" y="236" width="845" height="275" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <rect x="295" y="236" width="120" height="22" rx="4" fill="#e2e8f0"/>
+    <text x="355" y="251" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">ALT [Mapping]</text>
+
+    <!-- Alt 1: Unmapped -->
+    <text x="430" y="251" font-size="11" font-weight="700" fill="#dc2626">[Ada Kode Obat Belum Dipetakan (mis. KLIN-999)]</text>
+    <line x1="840" y1="276" x2="608" y2="276" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrRed)"/>
+    <text x="724" y="269" text-anchor="middle" font-size="11" fill="#dc2626">5a. Error: Unmapped drug code</text>
+    <line x1="600" y1="305" x2="348" y2="305" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrRed)"/>
+    <text x="474" y="298" text-anchor="middle" font-size="11" font-weight="600" fill="#dc2626">5b. HTTP 422 UNMAPPED_DRUG_CODE + Catat Log</text>
+
+    <!-- Divider -->
+    <line x1="295" y1="322" x2="1140" y2="322" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="6,4"/>
+    <text x="310" y="340" font-size="11" font-weight="700" fill="#15803d">[Semua Kode Terpetakan (KLIN-001 → FARM-101)]</text>
+
+    <!-- Step 6 -->
+    <line x1="840" y1="364" x2="608" y2="364" stroke="#15803d" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrGreen)"/>
+    <text x="724" y="357" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">6. Kembalikan Kode Terpetakan: FARM-101</text>
+
+    <!-- Step 7 -->
+    <line x1="600" y1="398" x2="1056" y2="398" stroke="#15803d" stroke-width="2" marker-end="url(#arrGreen)"/>
+    <text x="828" y="391" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">7. GET /api/v1/inventory/check?codes=FARM-101:10 (X-API-KEY)</text>
+
+    <!-- Step 8: Query PostgreSQL -->
+    <path d="M 1064 414 H 1116 V 436 H 1072" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#arrGreen)"/>
+    <text x="1054" y="429" font-size="11" font-weight="600" fill="#14532d" text-anchor="end">8. Query Stok Aktual di PostgreSQL</text>
+
+    <!-- Step 9 -->
+    <line x1="1064" y1="458" x2="608" y2="458" stroke="#15803d" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrGreen)"/>
+    <text x="836" y="451" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">9. HTTP 200 OK { available_all: true, stock: 250, sufficient: true }</text>
+
+    <!-- Step 10 -->
+    <line x1="600" y1="494" x2="348" y2="494" stroke="#1d4ed8" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrBlue)"/>
+    <text x="474" y="487" text-anchor="middle" font-size="11" font-weight="600" fill="#1e3a8a">10. HTTP 200 OK (Gabungan Kode Klinik &amp; Farmasi) + Catat Log</text>
+
+    <!-- Step 11 -->
+    <line x1="340" y1="534" x2="108" y2="534" stroke="#475569" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrGray)"/>
+    <text x="224" y="527" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">11. Tampilkan Status Ketersediaan Stok di UI</text>
+
+    <!-- Bottom Participants -->
+    <rect x="20" y="545" width="160" height="32" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.4"/>
+    <text x="100" y="565" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Dokter / Petugas</text>
+    <rect x="250" y="545" width="180" height="32" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.4"/>
+    <text x="340" y="565" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">Sistem Klinik</text>
+    <rect x="505" y="545" width="190" height="32" rx="6" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.4"/>
+    <text x="600" y="565" text-anchor="middle" font-size="12" font-weight="700" fill="#4c1d95">Integration Middleware</text>
+    <rect x="745" y="545" width="190" height="32" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.4"/>
+    <text x="840" y="565" text-anchor="middle" font-size="12" font-weight="700" fill="#4c1d95">Drug Code Adapter</text>
+    <rect x="974" y="545" width="180" height="32" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.4"/>
+    <text x="1064" y="565" text-anchor="middle" font-size="12" font-weight="700" fill="#14532d">Sistem Farmasi</text>
+  </svg>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>ERD integration_db — Hitam Putih (Crow's Foot)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #ffffff; width: 1260px; padding: 22px 26px; color: #111827; overflow: hidden; }
+  h1 { font-size: 22px; font-weight: 700; margin-bottom: 3px; }
+  .sub { font-size: 12.5px; color: #4b5563; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+  <h1>ERD Diagram — integration_db (Integration Middleware • MySQL 8+)</h1>
+  <p class="sub">7 Tabel Terisolasi • Garis putus-putus menandakan relasi logis berbasis idempotency_key / transaction_id</p>
+  <svg id="erd" width="1208" height="580" viewBox="0 0 1208 580" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="one" viewBox="0 0 14 14" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <line x1="0" y1="7" x2="13" y2="7" stroke="#111827" stroke-width="1.5"/>
+        <line x1="8" y1="2" x2="8" y2="12" stroke="#111827" stroke-width="1.7"/>
+      </marker>
+      <marker id="many" viewBox="0 0 14 14" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <line x1="0" y1="7" x2="13" y2="7" stroke="#111827" stroke-width="1.5"/>
+        <line x1="2" y1="7" x2="13" y2="2" stroke="#111827" stroke-width="1.5"/>
+        <line x1="2" y1="7" x2="13" y2="12" stroke="#111827" stroke-width="1.5"/>
+      </marker>
+    </defs>
+    <g id="lines"></g>
+    <g id="tables"></g>
+  </svg>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const gT = document.getElementById("tables");
+const gL = document.getElementById("lines");
+
+function addTable(x, y, w, title, rows) {
+  const hdrH = 30, rowH = 19, padB = 8;
+  const h = hdrH + rows.length * rowH + padB;
+  const keyW = 42;
+  const g = document.createElementNS(NS, "g");
+
+  const bg = document.createElementNS(NS, "rect");
+  bg.setAttribute("x", x); bg.setAttribute("y", y);
+  bg.setAttribute("width", w); bg.setAttribute("height", h);
+  bg.setAttribute("rx", "6"); bg.setAttribute("fill", "#ffffff");
+  bg.setAttribute("stroke", "#111827"); bg.setAttribute("stroke-width", "1.6");
+  g.appendChild(bg);
+
+  const hdr = document.createElementNS(NS, "path");
+  const r = 6;
+  hdr.setAttribute("d", `M ${x+r} ${y} H ${x+w-r} A ${r} ${r} 0 0 1 ${x+w} ${y+r} V ${y+hdrH} H ${x} V ${y+r} A ${r} ${r} 0 0 1 ${x+r} ${y} Z`);
+  hdr.setAttribute("fill", "#e5e7eb"); hdr.setAttribute("stroke", "#111827"); hdr.setAttribute("stroke-width", "1.5");
+  g.appendChild(hdr);
+
+  const vline = document.createElementNS(NS, "line");
+  vline.setAttribute("x1", x + keyW); vline.setAttribute("y1", y + hdrH);
+  vline.setAttribute("x2", x + keyW); vline.setAttribute("y2", y + h);
+  vline.setAttribute("stroke", "#111827"); vline.setAttribute("stroke-width", "1.2");
+  g.appendChild(vline);
+
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", x + w / 2); t.setAttribute("y", y + 20);
+  t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "12.5");
+  t.setAttribute("font-weight", "700"); t.setAttribute("fill", "#111827");
+  t.textContent = title;
+  g.appendChild(t);
+
+  rows.forEach(([k, name], i) => {
+    const ry = y + hdrH + 15 + i * rowH;
+    if (k) {
+      const kt = document.createElementNS(NS, "text");
+      kt.setAttribute("x", x + 10); kt.setAttribute("y", ry);
+      kt.setAttribute("font-size", "11"); kt.setAttribute("font-weight", "700"); kt.setAttribute("fill", "#111827");
+      kt.textContent = k;
+      g.appendChild(kt);
+    }
+    const nt = document.createElementNS(NS, "text");
+    nt.setAttribute("x", x + keyW + 10); nt.setAttribute("y", ry);
+    nt.setAttribute("font-size", "11"); nt.setAttribute("fill", "#111827");
+    nt.textContent = name;
+    g.appendChild(nt);
+  });
+
+  gT.appendChild(g);
+}
+
+function addRel(d, startType, endType, dashed = true) {
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", d);
+  p.setAttribute("fill", "none");
+  p.setAttribute("stroke", "#111827");
+  p.setAttribute("stroke-width", "1.4");
+  if (dashed) p.setAttribute("stroke-dasharray", "6,4");
+  if (startType) p.setAttribute("marker-start", `url(#${startType})`);
+  if (endType) p.setAttribute("marker-end", `url(#${endType})`);
+  gL.appendChild(p);
+}
+
+addTable(25, 25, 295, "idempotency_requests", [
+  ["PK", "id"],
+  ["UK", "idempotency_key"],
+  ["", "request_id, transaction_id"],
+  ["", "endpoint, request_hash"],
+  ["", "response_status_code"],
+  ["", "response_body"],
+  ["", "duplicate_hits, timestamps"]
+]);
+
+addTable(425, 18, 330, "integration_queue", [
+  ["PK", "id"],
+  ["UK", "request_id, transaction_id"],
+  ["UK", "idempotency_key"],
+  ["", "source_prescription_id"],
+  ["", "prescription_number"],
+  ["", "payload, transformed_payload"],
+  ["", "status (PENDING..FAILED)"],
+  ["", "attempts, max_attempts"],
+  ["", "next_retry_at, locked_at, locked_by"],
+  ["", "error_message, processed_at"]
+]);
+
+addTable(860, 18, 320, "integration_logs", [
+  ["PK", "id"],
+  ["", "request_id, transaction_id"],
+  ["", "source_system, target_system"],
+  ["", "endpoint, http_method"],
+  ["", "request_payload (tersanitasi)"],
+  ["", "response_payload (tersanitasi)"],
+  ["", "http_status_code, status"],
+  ["", "error_message, duration_ms"],
+  ["", "created_at"]
+]);
+
+addTable(25, 305, 295, "drug_code_mappings", [
+  ["PK", "id"],
+  ["UK", "source_drug_code (KLIN-xxx)"],
+  ["", "source_drug_name"],
+  ["", "target_drug_code (FARM-xxx)"],
+  ["", "target_drug_name"],
+  ["", "is_active"],
+  ["", "created_at, updated_at"]
+]);
+
+addTable(425, 320, 330, "webhook_events", [
+  ["PK", "id"],
+  ["UK", "event_id"],
+  ["", "source_system"],
+  ["", "external_prescription_id"],
+  ["", "transaction_id, event_status"],
+  ["", "payload, forward_status"],
+  ["", "forward_attempts, last_error"],
+  ["", "received_at, forwarded_at"]
+]);
+
+addTable(860, 305, 320, "middleware_users", [
+  ["PK", "id"],
+  ["UK", "username"],
+  ["", "full_name, password_hash"],
+  ["", "role, is_active"]
+]);
+
+addTable(860, 440, 320, "integration_settings", [
+  ["PK", "id"],
+  ["UK", "setting_key"],
+  ["", "setting_value, description"],
+  ["", "is_sensitive, updated_at"]
+]);
+
+// Logical Relations
+addRel("M 320 110 H 425", "one", "one", true);
+addRel("M 755 110 H 860", "one", "many", true);
+addRel("M 755 415 H 810 V 195 H 860", "one", "many", true);
+</script>
+</body>
+</html>

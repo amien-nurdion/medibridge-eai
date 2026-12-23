@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>ERD Database Sistem Farmasi — pharmacy_db (PostgreSQL)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; width: 1320px; padding: 24px 28px; color: #0f172a; overflow: hidden; }
+  h1 { text-align: center; font-size: 20px; color: #14532d; margin-bottom: 4px; }
+  .sub { text-align: center; font-size: 12.5px; color: #475569; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+  <h1>Entity Relationship Diagram (ERD) — pharmacy_db (PostgreSQL 19)</h1>
+  <p class="sub">Database Eksklusif Sistem B (Farmasi) • 10 Tabel • Row-Level Locking &amp; CHECK (stock &gt;= 0)</p>
+  <svg width="1264" height="670" viewBox="0 0 1264 670" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <!-- Relation Connectors -->
+    <g stroke="#16a34a" stroke-width="1.8" fill="none">
+      <!-- drug_categories -> pharmacy_drugs -->
+      <path d="M 240 80 H 320"/>
+      <!-- drug_units -> pharmacy_drugs -->
+      <path d="M 240 215 H 280 V 140 H 320"/>
+      <!-- pharmacy_drugs -> inventory_batches -->
+      <path d="M 565 75 H 650"/>
+      <!-- pharmacy_drugs -> inventory_transactions -->
+      <path d="M 565 185 H 615 V 255 H 650"/>
+      <!-- inventory_batches -> inventory_transactions -->
+      <path d="M 780 155 V 190"/>
+      <!-- users -> inventory_transactions -->
+      <path d="M 1020 265 H 930"/>
+      <!-- users -> pharmacy_prescriptions -->
+      <path d="M 1130 330 V 380 H 595 V 430 H 565"/>
+      <!-- pharmacy_drugs -> pharmacy_prescription_items -->
+      <path d="M 440 250 V 310 H 620 V 410 H 650"/>
+      <!-- pharmacy_prescriptions -> pharmacy_prescription_items -->
+      <path d="M 565 460 H 650"/>
+      <!-- pharmacy_prescriptions -> pharmacy_status_histories -->
+      <path d="M 240 460 H 320"/>
+      <!-- pharmacy_prescriptions -> webhook_outbox -->
+      <path d="M 565 565 H 980"/>
+    </g>
+
+    <!-- 1. drug_categories -->
+    <g transform="translate(20,20)">
+      <rect width="220" height="115" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+      <rect width="220" height="28" rx="8" fill="#15803d"/><rect y="20" width="220" height="8" fill="#15803d"/>
+      <text x="110" y="19" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">drug_categories</text>
+      <text x="10" y="47" font-size="11"><tspan font-weight="700" fill="#b45309">PK</tspan> id (SERIAL)</text>
+      <text x="10" y="65" font-size="11"><tspan font-weight="700" fill="#0284c7">UK</tspan> code, name</text>
+      <text x="10" y="83" font-size="11">description</text>
+      <text x="10" y="101" font-size="11">created_at, updated_at</text>
+    </g>
+
+    <!-- 2. drug_units -->
+    <g transform="translate(20,160)">
+      <rect width="220" height="115" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+      <rect width="220" height="28" rx="8" fill="#15803d"/><rect y="20" width="220" height="8" fill="#15803d"/>
+      <text x="110" y="19" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">drug_units</text>
+      <text x="10" y="47" font-size="11"><tspan font-weight="700" fill="#b45309">PK</tspan> id (SERIAL)</text>
+      <text x="10" y="65" font-size="11"><tspan font-weight="700" fill="#0284c7">UK</tspan> code, name</text>
+      <text x="10" y="83" font-size="11">description</text>
+      <text x="10" y="101" font-size="11">created_at, updated_at</text>
+    </g>
+
+    <!-- 3. pharmacy_drugs -->
+    <g transform="translate(320,20)">
+      <rect width="245" height="230" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="2.2"/>
+      <rect width="245" height="28" rx="8" fill="#166534"/><rect y="20" width="245" height="8" fill="#166534"/>
+      <text x="122" y="19" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">pharmacy_drugs (FARM-xxx)</text>
+      <text x="10" y="47" font-size="11"><tspan font-weight="700" fill="#b45309">PK</tspan> id (SERIAL)</text>
+      <text x="10" y="65" font-size="11"><tspan font-weight="700" fill="#0284c7">UK</tspan> pharmacy_drug_code</text>
+      <text x="10" y="83" font-size="11">drug_name</text>
+      <text x="10" y="101" font-size="11"><tspan font-weight="700" fill="#6d28d9">FK</tspan> category_id, unit_id</text>
+      <text x="10" y="119" font-size="11">price (NUMERIC 12,2)</text>
+      <text x="10" y="137" font-size="11">stock (INT, CHECK &gt;= 0)</text>
+      <text x="10" y="155" font-size="11">min_stock (INT)</text>
+      <text x="10" y="173" font-size="11">expiry_date (DATE)</text>
+      <text x="10" y="191" font-size="11">is_active (BOOLEAN)</text>
+      <text x="10" y="209" font-size="11">created_at, updated_at</text>
+    </g>
+
+    <!-- 4. inventory_batches -->
+    <g transform="translate(650,20)">
+      <rect width="280" height="135" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+      <rect width="280" height="28" rx="8" fill="#15803d"/><rect y="20" width="280" height="8" fill="#15803d"/>
+      <text x="140" y="19" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">inventory_batches</text>
+      <text x="10" y="47" font-size="11"><tspan font-weight="700" fill="#b45309">PK</tspan> id (SERIAL)</text>
+      <text x="10" y="65" font-size="11"><tspan font-weight="700" fill="#6d28d9">FK</tspan> drug_id</text>
+      <text x="10" y="83" font-size="11"><tspan font-weight="700" fill="#0284c7">UK</tspan> batch_number (per drug)</text>
+      <text x="10" y="101" font-size="11">quantity, expiry_date, received_date</text>
+      <text x="10" y="119" font-size="11">supplier</text>
+    </g>
+
+    <!-- 5. inventory_transactions -->
+    <g transform="translate(650,190)">
+      <rect width="280" height="165" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+      <rect width="280" height="28" rx="8" fill="#15803d"/><rect y="20" width="280" height="8" fill="#15803d"/>
+      <text x="140" y="19" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">inventory_transactions</text>
+      <text x="10" y="47" font-size="11"><tspan font-weight="700" fill="#b45309">PK</tspan> id (SERIAL)</text>
+      <text x="10" y="65" font-size="11"><tspan font-weight="700" fill="#6d28d9">FK</tspan> drug_id, batch_id, performed_by</text>
+      <text x="10" y="83" font-size="11">transaction_type (IN|OUT|ADJ|DISPENSE)</text>
+      <text x="10" y="101" font-size="11">quantity_change, stock_before, stock_after</text>
+      <text x="10" y="119" font-size="11">reference_type, reference_id</text>
+      <text x="10" y="137" font-size="11">notes, created_at</text>
+    </g>
+
+    <!-- 6. users -->
+    <g transform="translate(1020,185)">
+      <rect width="224" height="145" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+      <rect width="224" height="28" rx="8" fill="#15803d"/><rect y="20" width="224" height="8" fill="#15803d"/>
+      <text x="112" y="19" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">users</text>
+      <text x="10" y="47" font-size="11"><tspan font-weight="700" fill="#b45309">PK</tspan> id (SERIAL)</text>
+      <text x="10" y="65" font-size="11"><tspan font-weight="700" fill="#0284c7">UK</tspan> username, email</text>
+      <text x="10" y="83" font-size="11">full_name, password_hash</text>
+      <text x="10" y="101" font-size="11">role (ADMIN|PETUGAS_FARMASI)</text>
+      <text x="10" y="119" font-size="11">is_active, timestamps</text>
+    </g>
+
+    <!-- 7. pharmacy_status_histories -->
+    <g transform="translate(20,395)">
+      <rect width="220" height="130" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+      <rect width="220" height="28" rx="8" fill="#15803d"/><rect y="20" width="220" height="8" fill="#15803d"/>
+      <text x="110" y="19" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">pharmacy_status_histories</text>
+      <text x="10" y="47" font-size="11"><tspan font-weight="700" fill="#b45309">PK</tspan> id (SERIAL)</text>
+      <text x="10" y="65" font-size="11"><tspan font-weight="700" fill="#6d28d9">FK</tspan> pharmacy_prescription_id</text>
+      <text x="10" y="83" font-size="11"><tspan font-weight="700" fill="#6d28d9">FK</tspan> changed_by</text>
+      <text x="10" y="101" font-size="11">status, notes, created_at</text>
+    </g>
+
+    <!-- 8. pharmacy_prescriptions -->
+    <g transform="translate(320,395)">
+      <rect width="245" height="235" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="2.2"/>
+      <rect width="245" height="28" rx="8" fill="#166534"/><rect y="20" width="245" height="8" fill="#166534"/>
+      <text x="122" y="19" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">pharmacy_prescriptions</text>
+      <text x="10" y="47" font-size="11"><tspan font-weight="700" fill="#b45309">PK</tspan> id (SERIAL)</text>
+      <text x="10" y="65" font-size="11"><tspan font-weight="700" fill="#0284c7">UK</tspan> external_prescription_id</text>
+      <text x="10" y="83" font-size="11">clinic_prescription_number</text>
+      <text x="10" y="101" font-size="11">transaction_id, patient_name</text>
+      <text x="10" y="119" font-size="11">medical_record_number, doctor_name</text>
+      <text x="10" y="137" font-size="11">prescription_date, diagnosis</text>
+      <text x="10" y="155" font-size="11">status (RECEIVED..DISPENSED)</text>
+      <text x="10" y="173" font-size="11">rejection_reason</text>
+      <text x="10" y="191" font-size="11"><tspan font-weight="700" fill="#6d28d9">FK</tspan> processed_by</text>
+      <text x="10" y="209" font-size="11">dispensed_at, timestamps</text>
+    </g>
+
+    <!-- 9. pharmacy_prescription_items -->
+    <g transform="translate(650,385)">
+      <rect width="280" height="150" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+      <rect width="280" height="28" rx="8" fill="#15803d"/><rect y="20" width="280" height="8" fill="#15803d"/>
+      <text x="140" y="19" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">pharmacy_prescription_items</text>
+      <text x="10" y="47" font-size="11"><tspan font-weight="700" fill="#b45309">PK</tspan> id (SERIAL)</text>
+      <text x="10" y="65" font-size="11"><tspan font-weight="700" fill="#6d28d9">FK</tspan> pharmacy_prescription_id</text>
+      <text x="10" y="83" font-size="11"><tspan font-weight="700" fill="#6d28d9">FK</tspan> drug_id</text>
+      <text x="10" y="101" font-size="11">pharmacy_drug_code, drug_name</text>
+      <text x="10" y="119" font-size="11">dosage, quantity (CHECK &gt; 0)</text>
+      <text x="10" y="137" font-size="11">usage_rules, stock_sufficient</text>
+    </g>
+
+    <!-- 10. webhook_outbox -->
+    <g transform="translate(980,385)">
+      <rect width="264" height="220" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <rect width="264" height="28" rx="8" fill="#047857"/><rect y="20" width="264" height="8" fill="#047857"/>
+      <text x="132" y="19" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">webhook_outbox (Retry)</text>
+      <text x="10" y="47" font-size="11"><tspan font-weight="700" fill="#b45309">PK</tspan> id (SERIAL)</text>
+      <text x="10" y="65" font-size="11"><tspan font-weight="700" fill="#0284c7">UK</tspan> event_id</text>
+      <text x="10" y="83" font-size="11"><tspan font-weight="700" fill="#6d28d9">FK</tspan> pharmacy_prescription_id</text>
+      <text x="10" y="101" font-size="11">external_prescription_id, transaction_id</text>
+      <text x="10" y="119" font-size="11">target_url, payload (JSONB)</text>
+      <text x="10" y="137" font-size="11">status (PENDING|SENT|FAILED)</text>
+      <text x="10" y="155" font-size="11">attempts, max_attempts</text>
+      <text x="10" y="173" font-size="11">next_retry_at, last_http_status</text>
+      <text x="10" y="191" font-size="11">last_error, sent_at</text>
+    </g>
+  </svg>
+</body>
+</html>

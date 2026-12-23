@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>ERD pharmacy_db — Hitam Putih (Crow's Foot)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #ffffff; width: 1380px; padding: 22px 26px; color: #111827; overflow: hidden; }
+  h1 { font-size: 22px; font-weight: 700; margin-bottom: 3px; }
+  .sub { font-size: 12.5px; color: #4b5563; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+  <h1>ERD Diagram — pharmacy_db (Sistem Farmasi • PostgreSQL 19)</h1>
+  <p class="sub">10 Tabel Terisolasi • Notasi Crow's Foot (| = One, &lt; = Many)</p>
+  <svg id="erd" width="1328" height="725" viewBox="0 0 1328 725" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="one" viewBox="0 0 14 14" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <line x1="0" y1="7" x2="13" y2="7" stroke="#111827" stroke-width="1.5"/>
+        <line x1="8" y1="2" x2="8" y2="12" stroke="#111827" stroke-width="1.7"/>
+      </marker>
+      <marker id="many" viewBox="0 0 14 14" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <line x1="0" y1="7" x2="13" y2="7" stroke="#111827" stroke-width="1.5"/>
+        <line x1="2" y1="7" x2="13" y2="2" stroke="#111827" stroke-width="1.5"/>
+        <line x1="2" y1="7" x2="13" y2="12" stroke="#111827" stroke-width="1.5"/>
+      </marker>
+    </defs>
+    <g id="lines"></g>
+    <g id="tables"></g>
+  </svg>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const gT = document.getElementById("tables");
+const gL = document.getElementById("lines");
+
+function addTable(x, y, w, title, rows) {
+  const hdrH = 30, rowH = 19, padB = 8;
+  const h = hdrH + rows.length * rowH + padB;
+  const keyW = 42;
+  const g = document.createElementNS(NS, "g");
+
+  const bg = document.createElementNS(NS, "rect");
+  bg.setAttribute("x", x); bg.setAttribute("y", y);
+  bg.setAttribute("width", w); bg.setAttribute("height", h);
+  bg.setAttribute("rx", "6"); bg.setAttribute("fill", "#ffffff");
+  bg.setAttribute("stroke", "#111827"); bg.setAttribute("stroke-width", "1.6");
+  g.appendChild(bg);
+
+  const hdr = document.createElementNS(NS, "path");
+  const r = 6;
+  hdr.setAttribute("d", `M ${x+r} ${y} H ${x+w-r} A ${r} ${r} 0 0 1 ${x+w} ${y+r} V ${y+hdrH} H ${x} V ${y+r} A ${r} ${r} 0 0 1 ${x+r} ${y} Z`);
+  hdr.setAttribute("fill", "#e5e7eb"); hdr.setAttribute("stroke", "#111827"); hdr.setAttribute("stroke-width", "1.5");
+  g.appendChild(hdr);
+
+  const vline = document.createElementNS(NS, "line");
+  vline.setAttribute("x1", x + keyW); vline.setAttribute("y1", y + hdrH);
+  vline.setAttribute("x2", x + keyW); vline.setAttribute("y2", y + h);
+  vline.setAttribute("stroke", "#111827"); vline.setAttribute("stroke-width", "1.2");
+  g.appendChild(vline);
+
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", x + w / 2); t.setAttribute("y", y + 20);
+  t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "12.5");
+  t.setAttribute("font-weight", "700"); t.setAttribute("fill", "#111827");
+  t.textContent = title;
+  g.appendChild(t);
+
+  rows.forEach(([k, name], i) => {
+    const ry = y + hdrH + 15 + i * rowH;
+    if (k) {
+      const kt = document.createElementNS(NS, "text");
+      kt.setAttribute("x", x + 10); kt.setAttribute("y", ry);
+      kt.setAttribute("font-size", "11"); kt.setAttribute("font-weight", "700"); kt.setAttribute("fill", "#111827");
+      kt.textContent = k;
+      g.appendChild(kt);
+    }
+    const nt = document.createElementNS(NS, "text");
+    nt.setAttribute("x", x + keyW + 10); nt.setAttribute("y", ry);
+    nt.setAttribute("font-size", "11"); nt.setAttribute("fill", "#111827");
+    nt.textContent = name;
+    g.appendChild(nt);
+  });
+
+  gT.appendChild(g);
+}
+
+function addRel(d, startType, endType) {
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", d);
+  p.setAttribute("fill", "none");
+  p.setAttribute("stroke", "#111827");
+  p.setAttribute("stroke-width", "1.4");
+  if (startType) p.setAttribute("marker-start", `url(#${startType})`);
+  if (endType) p.setAttribute("marker-end", `url(#${endType})`);
+  gL.appendChild(p);
+}
+
+addTable(20, 20, 225, "drug_categories", [
+  ["PK", "id"],
+  ["UK", "code"],
+  ["UK", "name"],
+  ["", "description"]
+]);
+
+addTable(20, 175, 225, "drug_units", [
+  ["PK", "id"],
+  ["UK", "code"],
+  ["UK", "name"],
+  ["", "description"]
+]);
+
+addTable(340, 20, 255, "pharmacy_drugs", [
+  ["PK", "id"],
+  ["UK", "pharmacy_drug_code"],
+  ["", "drug_name"],
+  ["FK", "category_id"],
+  ["FK", "unit_id"],
+  ["", "price, stock (>=0)"],
+  ["", "min_stock, expiry_date"],
+  ["", "is_active"]
+]);
+
+addTable(690, 20, 285, "inventory_batches", [
+  ["PK", "id"],
+  ["FK", "drug_id"],
+  ["UK", "batch_number"],
+  ["", "quantity, expiry_date"],
+  ["", "received_date, supplier"]
+]);
+
+addTable(690, 200, 285, "inventory_transactions", [
+  ["PK", "id"],
+  ["FK", "drug_id, batch_id"],
+  ["FK", "performed_by"],
+  ["", "transaction_type"],
+  ["", "quantity_change"],
+  ["", "stock_before, stock_after"],
+  ["", "reference_type, reference_id"]
+]);
+
+addTable(1065, 195, 240, "users", [
+  ["PK", "id"],
+  ["UK", "username"],
+  ["UK", "email"],
+  ["", "full_name, password_hash"],
+  ["", "role, is_active"]
+]);
+
+addTable(20, 425, 225, "pharmacy_status_histories", [
+  ["PK", "id"],
+  ["FK", "pharmacy_prescription_id"],
+  ["FK", "changed_by"],
+  ["", "status, notes"],
+  ["", "created_at"]
+]);
+
+addTable(340, 415, 255, "pharmacy_prescriptions", [
+  ["PK", "id"],
+  ["UK", "external_prescription_id"],
+  ["", "clinic_prescription_number"],
+  ["", "transaction_id"],
+  ["", "patient_name, mrn"],
+  ["", "doctor_name, rx_date"],
+  ["", "diagnosis, status"],
+  ["", "rejection_reason"],
+  ["FK", "processed_by"],
+  ["", "dispensed_at"]
+]);
+
+addTable(690, 415, 285, "pharmacy_prescription_items", [
+  ["PK", "id"],
+  ["FK", "pharmacy_prescription_id"],
+  ["FK", "drug_id"],
+  ["", "pharmacy_drug_code"],
+  ["", "drug_name, dosage"],
+  ["", "quantity (>0), usage_rules"],
+  ["", "stock_sufficient"]
+]);
+
+addTable(1045, 415, 260, "webhook_outbox", [
+  ["PK", "id"],
+  ["UK", "event_id"],
+  ["FK", "pharmacy_prescription_id"],
+  ["", "external_prescription_id"],
+  ["", "transaction_id, target_url"],
+  ["", "payload (JSONB), status"],
+  ["", "attempts, max_attempts"],
+  ["", "next_retry_at, last_error"]
+]);
+
+// Relationships
+// drug_categories (1) -- (N) pharmacy_drugs
+addRel("M 245 78 H 340", "one", "many");
+// drug_units (1) -- (N) pharmacy_drugs
+addRel("M 245 230 H 295 V 135 H 340", "one", "many");
+// pharmacy_drugs (1) -- (N) inventory_batches
+addRel("M 595 78 H 690", "one", "many");
+// pharmacy_drugs (1) -- (N) inventory_transactions
+addRel("M 595 165 H 645 V 265 H 690", "one", "many");
+// inventory_batches (1) -- (N) inventory_transactions
+addRel("M 832 153 V 200", "one", "many");
+// users (1) -- (N) inventory_transactions
+addRel("M 1065 265 H 975", "one", "many");
+// users (1) -- (N) pharmacy_prescriptions
+addRel("M 1185 328 V 390 H 630 V 450 H 595", "one", "many");
+// pharmacy_drugs (1) -- (N) pharmacy_prescription_items
+addRel("M 467 210 V 355 H 655 V 485 H 690", "one", "many");
+// pharmacy_prescriptions (1) -- (N) pharmacy_prescription_items
+addRel("M 595 495 H 690", "one", "many");
+// pharmacy_prescriptions (1) -- (N) pharmacy_status_histories
+addRel("M 340 495 H 245", "one", "many");
+// pharmacy_prescriptions (1) -- (N) webhook_outbox
+addRel("M 595 620 H 1015 V 535 H 1045", "one", "many");
+</script>
+</body>
+</html>
