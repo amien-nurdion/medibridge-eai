@@ -1,0 +1,30 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+config/local.php
+clinic-system/config/local.php
+integration-middleware/config/local.php
+pharmacy-system/.env
+
+# Python / Flask
+pharmacy-system/venv/
+pharmacy-system/.venv/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Logs & Runtime
+integration-middleware/logs/*.log
+clinic-system/logs/*.log
+pharmacy-system/logs/*.log
+*.log
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
