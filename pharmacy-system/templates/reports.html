@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-3 no-print text-end">
+    <button class="btn btn-outline-success btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Cetak Laporan</button>
+</div>
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">Rekap Resep Masuk per Status</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Status</th><th class="text-end">Jumlah</th></tr></thead>
+                    <tbody>
+                    {% for st, cnt in rx_by_status %}
+                        {% set bc, bl = status_badge_info(st) %}
+                        <tr><td><span class="badge bg-{{ bc }}">{{ bl }}</span></td><td class="text-end fw-semibold">{{ cnt }}</td></tr>
+                    {% else %}
+                        <tr><td colspan="2" class="text-center text-muted py-4">Belum ada resep masuk.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">Posisi Persediaan Obat Farmasi</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>Kode</th><th>Nama Obat</th><th class="text-end">Stok</th><th class="text-end">Min</th><th>ED</th></tr></thead>
+                    <tbody>
+                    {% for d in drugs %}
+                        <tr>
+                            <td><span class="code-pill-farm">{{ d.pharmacy_drug_code }}</span></td>
+                            <td>{{ d.drug_name }}</td>
+                            <td class="text-end fw-bold">{{ d.stock }}</td>
+                            <td class="text-end">{{ d.min_stock }}</td>
+                            <td class="small">{{ d.expiry_date }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

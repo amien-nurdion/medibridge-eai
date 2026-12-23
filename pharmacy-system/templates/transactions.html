@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-broadcast text-success me-1"></i>Webhook Outbox (Pengiriman Status ke Middleware)</span>
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-repeat me-1"></i>Retry Webhook Pending / Gagal</button>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 small">
+            <thead><tr><th>Waktu</th><th>Event ID</th><th>External Rx</th><th>Status</th><th>Percobaan</th><th>HTTP</th><th>Error Terakhir</th></tr></thead>
+            <tbody>
+            {% for w in outboxes %}
+                {% set wc, wl = status_badge_info(w.status) %}
+                <tr>
+                    <td class="text-muted">{{ w.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td><code>{{ w.event_id }}</code></td>
+                    <td>{{ w.external_prescription_id }}</td>
+                    <td><span class="badge bg-{{ wc }}">{{ wl }}</span></td>
+                    <td>{{ w.attempts }}/{{ w.max_attempts }}</td>
+                    <td>{{ w.last_http_status or '-' }}</td>
+                    <td class="text-danger">{{ w.last_error or '-' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-3">Belum ada webhook outbox.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><i class="bi bi-clock-history text-success me-1"></i>Riwayat Mutasi Inventaris Obat</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead><tr><th>Waktu</th><th>Tipe</th><th>Obat</th><th>Perubahan</th><th>Stok Sebelum → Sesudah</th><th>Referensi</th><th>Catatan</th></tr></thead>
+            <tbody>
+            {% for t in transactions %}
+                <tr>
+                    <td class="text-muted text-nowrap">{{ t.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ t.transaction_type }}</span></td>
+                    <td><span class="code-pill-farm">{{ t.drug.pharmacy_drug_code }}</span> {{ t.drug.drug_name }}</td>
+                    <td class="fw-bold {% if t.quantity_change >= 0 %}text-success{% else %}text-danger{% endif %}">{{ '+' if t.quantity_change > 0 else '' }}{{ t.quantity_change }}</td>
+                    <td>{{ t.stock_before }} → <strong>{{ t.stock_after }}</strong></td>
+                    <td><code>{{ t.reference_id or '-' }}</code></td>
+                    <td>{{ t.notes }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

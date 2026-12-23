@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set badge_cls, badge_lbl = status_badge_info(rx.status) %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="{{ url_for('web.prescriptions') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Kembali ke Resep Masuk
+    </a>
+    <span class="badge bg-{{ badge_cls }} fs-6">{{ badge_lbl }} ({{ rx.status }})</span>
+</div>
+
+{% if not all_sufficient and rx.status not in ['DISPENSED', 'REJECTED'] %}
+<div class="alert alert-danger small">
+    <i class="bi bi-exclamation-octagon me-1"></i>
+    <strong>Peringatan Stok Tidak Mencukupi:</strong> Terdapat item obat dengan stok kurang atau kedaluwarsa. Sistem tidak akan melakukan pengurangan parsial. Silakan tambah stok terlebih dahulu atau tolak resep sesuai prosedur.
+</div>
+{% endif %}
+
+{% if rx.rejection_reason %}
+<div class="alert alert-danger small"><strong>Alasan Penolakan:</strong> {{ rx.rejection_reason }}</div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">Informasi Resep Elektronik (Dari Sistem Klinik via Middleware)</div>
+            <div class="card-body small">
+                <div class="row g-3">
+                    <div class="col-md-4"><div class="text-muted">No. Resep Klinik</div><div class="fw-semibold">{{ rx.clinic_prescription_number }}</div></div>
+                    <div class="col-md-4"><div class="text-muted">External ID (Idempotency)</div><code>{{ rx.external_prescription_id }}</code></div>
+                    <div class="col-md-4"><div class="text-muted">Transaction ID</div><code>{{ rx.transaction_id or '-' }}</code></div>
+                    <div class="col-md-4"><div class="text-muted">Pasien</div><div class="fw-semibold">{{ rx.patient_name }}</div><div class="text-muted">{{ rx.medical_record_number }}</div></div>
+                    <div class="col-md-4"><div class="text-muted">Dokter Penulis</div><div class="fw-semibold">{{ rx.doctor_name }}</div></div>
+                    <div class="col-md-4"><div class="text-muted">Tanggal Resep</div><div>{{ rx.prescription_date }}</div></div>
+                    <div class="col-md-6"><div class="text-muted">Diagnosis</div><div class="fw-medium">{{ rx.diagnosis }}</div></div>
+                    <div class="col-md-6"><div class="text-muted">Catatan Dokter</div><div>{{ rx.doctor_notes or '-' }}</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">Item Obat (Hasil Transformasi ke Kode Farmasi)</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Kode Farmasi</th><th>Nama Obat &amp; Dosis</th><th>Diminta</th><th>Stok Aktual</th><th>Status Stok</th></tr></thead>
+                    <tbody>
+                    {% for it in rx.items %}
+                        {% set ok = it.drug and it.drug.stock >= it.quantity and not it.drug.is_expired %}
+                        <tr class="{% if not ok and rx.status != 'DISPENSED' %}table-danger{% endif %}">
+                            <td><span class="code-pill-farm">{{ it.pharmacy_drug_code }}</span></td>
+                            <td>
+                                <div class="fw-semibold">{{ it.drug_name }}</div>
+                                <small class="text-muted">{{ it.dosage }} • {{ it.usage_rules }}</small>
+                            </td>
+                            <td class="fw-bold">{{ it.quantity }}</td>
+                            <td>{{ it.drug.stock if it.drug else 0 }}</td>
+                            <td>
+                                {% if rx.status == 'DISPENSED' %}
+                                    <span class="badge bg-success">Sudah Diserahkan</span>
+                                {% elif ok %}
+                                    <span class="badge bg-success">Tersedia</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Tidak Mencukupi</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Log Pengiriman Webhook Status (Outbox)</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0 small">
+                    <thead><tr><th>Event ID</th><th>Status</th><th>Percobaan</th><th>HTTP</th><th>Error</th></tr></thead>
+                    <tbody>
+                    {% for w in webhooks %}
+                        {% set wb_cls, wb_lbl = status_badge_info(w.status) %}
+                        <tr>
+                            <td><code>{{ w.event_id }}</code></td>
+                            <td><span class="badge bg-{{ wb_cls }}">{{ wb_lbl }}</span></td>
+                            <td>{{ w.attempts }}/{{ w.max_attempts }}</td>
+                            <td>{{ w.last_http_status or '-' }}</td>
+                            <td class="text-danger">{{ w.last_error or '-' }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">Belum ada event webhook.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        {% if rx.status not in ['DISPENSED', 'REJECTED'] %}
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-check2-circle text-success me-1"></i>Aksi Pemrosesan Resep</div>
+            <div class="card-body">
+                {% if rx.status == 'RECEIVED' %}
+                <form method="post" class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="new_status" value="VALIDATED">
+                    <button type="submit" class="btn btn-info text-white w-100"><i class="bi bi-check-lg me-1"></i>Setujui &amp; Validasi Resep</button>
+                </form>
+                {% elif rx.status == 'VALIDATED' %}
+                <form method="post" class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="new_status" value="PROCESSING">
+                    <button type="submit" class="btn btn-warning w-100"><i class="bi bi-hourglass-split me-1"></i>Mulai Siapkan Obat (PROCESSING)</button>
+                </form>
+                {% elif rx.status == 'PROCESSING' %}
+                <form method="post" class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="new_status" value="READY">
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-bag-check me-1"></i>Tandai Obat Siap Diserahkan (READY)</button>
+                </form>
+                {% elif rx.status == 'READY' %}
+                <form method="post" class="mb-2" onsubmit="return confirm('Konfirmasi penyerahan obat? Stok seluruh item akan dikurangi secara atomik dalam satu transaksi database.')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="new_status" value="DISPENSED">
+                    <button type="submit" class="btn btn-success w-100"><i class="bi bi-box-seam me-1"></i>Konfirmasi Penyerahan &amp; Potong Stok (DISPENSED)</button>
+                </form>
+                {% endif %}
+
+                <hr>
+                <form method="post" onsubmit="return confirm('Tolak resep ini dan kirim status REJECTED ke Klinik?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="new_status" value="REJECTED">
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium text-danger">Tolak Resep (Wajib isi alasan)</label>
+                        <textarea name="rejection_reason" class="form-control form-control-sm" rows="2" placeholder="Misal: Stok obat habis / tidak tersedia" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-x-circle me-1"></i>Tolak Resep (REJECTED)</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-header">Riwayat Status Farmasi</div>
+            <div class="list-group list-group-flush small">
+                {% for h in rx.histories %}
+                {% set hc, hl = status_badge_info(h.status) %}
+                <div class="list-group-item">
+                    <span class="badge bg-{{ hc }} mb-1">{{ hl }}</span>
+                    <div>{{ h.notes }}</div>
+                    <div class="text-muted" style="font-size:0.75rem;">{{ h.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

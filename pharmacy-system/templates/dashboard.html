@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label"><i class="bi bi-capsule-pill text-success me-1"></i>Total Jenis Obat</div>
+            <div class="stat-value mt-1">{{ stats.total_drugs }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label"><i class="bi bi-boxes text-success me-1"></i>Total Persediaan</div>
+            <div class="stat-value mt-1">{{ stats.total_stock }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card border-start border-4 border-warning">
+            <div class="stat-label">Obat Hampir Habis</div>
+            <div class="stat-value text-warning mt-1">{{ stats.low_stock_count }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card border-start border-4 border-danger">
+            <div class="stat-label">Obat Kedaluwarsa</div>
+            <div class="stat-value text-danger mt-1">{{ stats.expired_count }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-2">
+        <div class="stat-card text-center">
+            <div class="stat-label">Total Resep Masuk</div>
+            <div class="stat-value">{{ stats.rx_total }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="stat-card text-center">
+            <div class="stat-label">Menunggu</div>
+            <div class="stat-value text-primary">{{ stats.rx_waiting }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card text-center">
+            <div class="stat-label">Sedang Diproses / Siap</div>
+            <div class="stat-value text-warning">{{ stats.rx_processing }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card text-center">
+            <div class="stat-label">Selesai Diserahkan</div>
+            <div class="stat-value text-success">{{ stats.rx_dispensed }}</div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-2">
+        <div class="stat-card text-center">
+            <div class="stat-label">Ditolak</div>
+            <div class="stat-value text-danger">{{ stats.rx_rejected }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-triangle text-warning me-1"></i>Peringatan Stok Minimum</span>
+                <a href="{{ url_for('web.stock_in') }}" class="btn btn-sm btn-outline-success">Tambah Stok</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead><tr><th>Kode</th><th>Nama Obat</th><th>Stok</th><th>Min</th></tr></thead>
+                    <tbody>
+                    {% for d in low_stock_drugs %}
+                        <tr class="table-warning">
+                            <td><span class="code-pill-farm">{{ d.pharmacy_drug_code }}</span></td>
+                            <td class="fw-medium">{{ d.drug_name }}</td>
+                            <td class="fw-bold text-danger">{{ d.stock }}</td>
+                            <td>{{ d.min_stock }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">Semua stok obat dalam batas aman.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart text-success me-1"></i>Statistik Pemrosesan Resep</div>
+            <div class="card-body">
+                <canvas id="pharmRxChart" height="170"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-inbox text-success me-1"></i>Resep Elektronik Masuk Terbaru</span>
+        <a href="{{ url_for('web.prescriptions') }}" class="btn btn-sm btn-success">Lihat Semua</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>No. Resep Klinik</th><th>External ID</th><th>Pasien</th><th>Dokter</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+            <tbody>
+            {% for rx in recent_rx %}
+                {% set badge_cls, badge_lbl = status_badge_info(rx.status) %}
+                <tr>
+                    <td class="fw-semibold">{{ rx.clinic_prescription_number }}</td>
+                    <td><code class="small">{{ rx.external_prescription_id }}</code></td>
+                    <td>{{ rx.patient_name }}<div class="small text-muted">{{ rx.medical_record_number }}</div></td>
+                    <td class="small">{{ rx.doctor_name }}</td>
+                    <td><span class="badge bg-{{ badge_cls }}">{{ badge_lbl }}</span></td>
+                    <td class="text-end"><a href="{{ url_for('web.prescription_detail', rx_id=rx.id) }}" class="btn btn-sm btn-outline-success">Proses</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Belum ada resep elektronik masuk dari Integration Middleware.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const ctx = document.getElementById('pharmRxChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Menunggu', 'Diproses/Siap', 'Diserahkan', 'Ditolak'],
+                datasets: [{
+                    label: 'Jumlah Resep',
+                    data: [{{ stats.rx_waiting }}, {{ stats.rx_processing }}, {{ stats.rx_dispensed }}, {{ stats.rx_rejected }}],
+                    backgroundColor: ['#0d6efd', '#ffc107', '#198754', '#dc3545'],
+                    borderRadius: 6
+                }]
+            },
+            options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+    }
+});
+</script>
+{% endblock %}

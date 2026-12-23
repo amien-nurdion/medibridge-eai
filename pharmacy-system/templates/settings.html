@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header">Pengaturan Profil</div>
+            <div class="card-body">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="profile">
+                    <div class="mb-2"><label class="form-label small fw-medium">Username</label><input type="text" class="form-control bg-light" value="{{ current_user.username }}" readonly></div>
+                    <div class="mb-2"><label class="form-label small fw-medium">Nama Lengkap</label><input type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required></div>
+                    <div class="mb-3"><label class="form-label small fw-medium">Email</label><input type="email" name="email" class="form-control" value="{{ current_user.email }}" required></div>
+                    <button type="submit" class="btn btn-success">Simpan Profil</button>
+                </form>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">Ubah Password</div>
+            <div class="card-body">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="password">
+                    <div class="mb-2"><label class="form-label small fw-medium">Password Lama</label><input type="password" name="old_password" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label small fw-medium">Password Baru</label><input type="password" name="new_password" class="form-control" minlength="6" required></div>
+                    <button type="submit" class="btn btn-outline-success">Perbarui Password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Status Konfigurasi Integrasi EAI</div>
+            <div class="card-body small">
+                <div class="alert alert-success py-2">API Key hanya disimpan pada file <code>.env</code> server dan tidak pernah ditampilkan pada halaman web.</div>
+                <table class="table table-sm mb-0">
+                    <tr><td class="text-muted">DBMS</td><td>PostgreSQL (<code>pharmacy_db</code> via SQLAlchemy + psycopg)</td></tr>
+                    <tr><td class="text-muted">Webhook Target Middleware</td><td><code>{{ webhook_url }}</code></td></tr>
+                    <tr><td class="text-muted">Inbound Pharmacy API Key</td><td>{% if api_key_configured %}<span class="badge bg-success">Terkonfigurasi</span>{% else %}<span class="badge bg-danger">Kosong</span>{% endif %}</td></tr>
+                    <tr><td class="text-muted">Outbound Webhook API Key</td><td>{% if webhook_key_configured %}<span class="badge bg-success">Terkonfigurasi</span>{% else %}<span class="badge bg-danger">Kosong</span>{% endif %}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

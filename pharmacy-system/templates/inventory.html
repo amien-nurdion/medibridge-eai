@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-sliders text-success me-1"></i>Penyesuaian Stok (Stock Opname)</div>
+            <div class="card-body">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium">Pilih Obat</label>
+                        <select name="drug_id" class="form-select" required>
+                            {% for d in drugs %}
+                            <option value="{{ d.id }}">{{ d.pharmacy_drug_code }} — {{ d.drug_name }} (Stok: {{ d.stock }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium">Jumlah Stok Aktual Baru</label>
+                        <input type="number" name="new_stock" class="form-control" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Alasan Penyesuaian</label>
+                        <textarea name="notes" class="form-control" rows="2" required placeholder="Hasil stock opname berkala"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Simpan Penyesuaian (FOR UPDATE)</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">Status Inventaris &amp; Peringatan</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Kode</th><th>Nama Obat</th><th>Stok</th><th>Min</th><th>Kedaluwarsa</th><th>Peringatan</th></tr></thead>
+                    <tbody>
+                    {% for d in drugs %}
+                        <tr>
+                            <td><span class="code-pill-farm">{{ d.pharmacy_drug_code }}</span></td>
+                            <td class="fw-semibold">{{ d.drug_name }}</td>
+                            <td class="fw-bold">{{ d.stock }}</td>
+                            <td>{{ d.min_stock }}</td>
+                            <td class="small">{{ d.expiry_date }}</td>
+                            <td>
+                                {% if d.expiry_date <= today %}
+                                    <span class="badge bg-danger">Kedaluwarsa</span>
+                                {% elif d.expiry_date <= soon %}
+                                    <span class="badge bg-warning text-dark">Mendekati ED</span>
+                                {% endif %}
+                                {% if d.stock <= d.min_stock %}
+                                    <span class="badge bg-danger">Stok Minimum</span>
+                                {% elif d.expiry_date > soon %}
+                                    <span class="badge bg-success-subtle text-success">Aman</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

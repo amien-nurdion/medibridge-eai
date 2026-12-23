@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span><i class="bi bi-inbox text-success me-1"></i>{{ page_title }} ({{ prescriptions|length }})</span>
+        {% if active_page == 'prescriptions' %}
+        <form method="get" class="d-flex gap-2">
+            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">Semua Status</option>
+                {% for st in ['RECEIVED','VALIDATED','PROCESSING','READY','DISPENSED','REJECTED'] %}
+                <option value="{{ st }}" {% if filter_status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        {% endif %}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>No. Resep Klinik</th><th>External ID</th><th>Pasien</th><th>Dokter</th><th>Item</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+            <tbody>
+            {% for rx in prescriptions %}
+                {% set badge_cls, badge_lbl = status_badge_info(rx.status) %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ rx.clinic_prescription_number }}</div>
+                        <small class="text-muted">{{ rx.prescription_date }}</small>
+                    </td>
+                    <td><code class="small">{{ rx.external_prescription_id }}</code></td>
+                    <td>
+                        <div class="fw-medium">{{ rx.patient_name }}</div>
+                        <small class="text-muted">{{ rx.medical_record_number }}</small>
+                    </td>
+                    <td class="small">{{ rx.doctor_name }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ rx.items|length }} obat</span></td>
+                    <td><span class="badge bg-{{ badge_cls }}">{{ badge_lbl }}</span></td>
+                    <td class="text-end">
+                        <a href="{{ url_for('web.prescription_detail', rx_id=rx.id) }}" class="btn btn-sm btn-success">
+                            <i class="bi bi-clipboard2-check me-1"></i>Detail &amp; Proses
+                        </a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Belum ada resep elektronik.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
